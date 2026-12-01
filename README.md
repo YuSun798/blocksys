@@ -9,7 +9,7 @@ the full SST-2 development split quantify communication and decision changes.
 
 ## Contents
 
-- `main.tex`: submission manuscript. It links PriGraph's task rewrites to ShareRoute's operator-level placement and reports matched Pythia experiments.
+- `main.tex`: submission manuscript. It evaluates an authorized two-layout rewrite and selective two-party computation in matched Pythia experiments.
 - `experiments/local_lm_quality.py`: pretrained Pythia-70M end-position dependence and public-KV reuse diagnostic, with results in `experiments/results/pythia_probe.json`.
 - `experiments/causal_privacy_cpu.py`: pure-CPU reproducible PyTorch diagnostic and deterministic arithmetic contract tests.
 - `experiments/results/summary.json`: summary of observed tests and hardware.
@@ -199,7 +199,7 @@ Correctness and payload sizes should reproduce. Latencies depend on the host and
 
 ## Source-prototype experimental provenance
 
-The `PriGraph` observations (Qwen2.5-7B/14B; synthetic tasks, calibrated simulations and preliminary multi-peer tests) and the `ShareRoute` observations (mini-GPT d=32 real 2PC/3PC MPC on a single machine/LAN; GPT-2 125M plaintext analysis) **were originally reported in two different PDFs**. The manuscript labels source-prototype results separately from the new arithmetic loopback measurements. In particular, a 95x cross-stage 2PC-to-3PC time ratio is **not** a comparable fixed-security-stage gain; a tool-augmented local PriGraph baseline matches 100% accuracy on explicit-formula tasks.
+The `PriGraph` observations (Qwen2.5-7B/14B; synthetic tasks, calibrated simulations and preliminary multi-peer tests) and the `ShareRoute` observations (mini-GPT d=32 real 2PC/3PC MPC on a single machine/LAN; GPT-2 125M plaintext analysis) **were originally reported in two different PDFs**. The manuscript cites these source drafts for design provenance and reports measurements from the checked-in experiments. In particular, a 95x cross-stage 2PC-to-3PC time ratio is **not** a comparable fixed-security-stage gain; a tool-augmented local PriGraph baseline matches 100% accuracy on explicit-formula tasks.
 
 ## Build
 

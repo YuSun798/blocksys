@@ -17,12 +17,6 @@
 \newcommand{\Local}{\ensuremath{\mathsf{Local}}}
 \newcommand{\MPC}{\ensuremath{\mathsf{MPC}}}
 \newcommand{\PtwoP}{\ensuremath{\mathsf{P2P}}}
-\newcommand{\J}{\mathcal{J}}
-\newcommand{\Gt}{G_{\mathrm{task}}}
-\newcommand{\Go}{G_{\mathrm{op}}}
-\newcommand{\Gtnew}{G'_{\mathrm{task}}}
-\newcommand{\srcA}{\textsc{PriGraph}}
-\newcommand{\srcB}{\textsc{ShareRoute}}
 \title{Task Rewriting for Selective Two-Party Computation in LLM Inference}
 \titlerunning{Task Rewriting for Selective Two-Party Computation}
 \author{Yu~Sun\inst{1}\thanks{Corresponding author.} \and
@@ -42,51 +36,44 @@ University of Florida, United States}
 \begin{document}
 \maketitle
 \begin{abstract}
-We study how authorized task rewrites change the work required for
-private LLM inference. Moving a public note before a private field extends
-the causally public prefix. Our prototype selects between two layouts and
-uses trusted-dealer, semi-honest two-party computation for one attention
-head's QK scores and the output projection. The client runs the remaining
-operations. In a matched Pythia-70M and Pythia-160M sweep with 1,440
-protected executions, the joint layout and operator policy holds mean
-QK peer openings at 25,600 bytes across three lengths while total traffic
-grows. Trusted-local FP32 has lower median latency on loopback. On 160M,
-reordering lowers field-copy accuracy from 113/144 to 77/144 and raises
-FP32 accuracy on the full SST-2 development split from 549/872 to 649/872.
-Qwen3-0.6B reaches the majority baseline after rewriting in plaintext.
-On SST-2, 3,486 of 3,488 protected Pythia decisions match same-layout FP32.
-Two near-tied 70M predictions differ. A gate
-enumerates the allowed input values and admits 12 of 36 layout changes on
-160M. Its protected reruns preserve all 288 baseline decisions across
-both models. The experiments quantify communication savings and show
-why model predictions need separate checks after a task rewrite.
+Moving an authorized public instruction before a private field can
+reduce the cost of causal attention under two-party computation (2PC).
+We test this effect with two prompt layouts, a trusted client acting as
+dealer, and semi-honest workers. The workers compute one attention
+head's QK scores and the output projection. The client executes the
+remaining model operations. Across 1,440 protected Pythia-70M and
+Pythia-160M executions, moving the public note keeps mean peer openings
+at 25,600 bytes across three lengths, while total traffic still grows.
+Trusted-local FP32 has lower median latency on TCP loopback. On 160M,
+reordering drops field-copy accuracy from 113/144 to 77/144 and raises
+accuracy from 549/872 to 649/872 for one fixed prompt pair on the SST-2
+development split. The 70M and plaintext Qwen3-0.6B results expose a
+shift toward negative predictions. For a finite domain of four candidate
+values per schema, exhaustive FP32 checks admit 12 of 36 layout changes
+on 160M. Subsequent protected runs preserve all 288 in-domain baseline
+decisions across both Pythia checkpoints. These results characterize
+a communication benefit and a separate prediction risk for authorized
+prompt reordering.
 \keywords{Decentralized inference \and Privacy \and Graph compilation \and MPC}
 \end{abstract}
 
 \section{Introduction}
 P2P serving pools heterogeneous compute~\cite{petals,planetserve}.
 Peers in plaintext deployments can see prompts or activations they process.
-Privacy-aware routing, on-device RAG and plan caching address placement and
-reuse~\cite{ppmi,prism,apc,cheng-device-rag}.
-Cryptographic inference protects values at a communication and latency
-cost~\cite{bolt,puma}.
+Privacy-aware routing, encrypted retrieval and plan caching address
+placement and reuse~\cite{ppmi,prism,apc}. On-device RAG offers a separate
+perspective on latency, memory and energy trade-offs when inference
+stays local~\cite{cheng-device-rag}. Cryptographic inference incurs
+communication and latency costs~\cite{bolt,puma}.
 
-\srcA{} rewrites reasoning tasks into public parameterized programs and
-client-side bindings. \srcB{} selects operator subgraphs for secure
-multiparty computation (MPC). The handoff between them matters because the
-task representation determines where private dependencies enter the model.
-For example, moving a public note ahead of a private field can increase the
-prefix that has no causal dependency on that field, subject to authorization
-and the task's output contract.
-
-We specify this handoff under a fixed trust model and implement one
-authorized rewrite in a Pythia forward with protected QK scores and
-output projection. A matched comparison holds the backend, task,
-token inventory and disclosure permissions fixed while varying layout
-and operator placement. We measure communication and latency against
-operator-only, manual and trusted-local controls. We also test whether
-the decisions of both layouts agree across a finite binding domain
-and measure layout sensitivity on SST-2.
+Our question is whether moving already authorized text ahead of a
+private field reduces the work of a fixed 2PC backend, and whether the
+resulting prompt still gives the same prediction. We derive the QK
+cost from the causal dependency boundary and cross two layouts with two
+operator policies. We compare the resulting routes against a manual
+serialization and trusted-local baselines. Experiments cover a
+synthetic field-copy task and SST-2 classification. Only the synthetic
+task has a candidate domain small enough for exhaustive layout checks.
 
 \section{Threat Model and Execution Semantics}
 \paragraph{Participants and disclosure.}
@@ -106,64 +93,34 @@ and corruption model before costs can be compared. Our S1 prototype uses
 a trusted client as dealer and assumes at most one statically corrupted
 worker in each fixed pair, with no adversary observing both parties' shares.
 The experiment uses unauthenticated TCP loopback on one trusted host.
-ShareRoute reports 2PC results with a separate Semi2k backend. The proposed
-3PC stage would require independent trust domains and at most one
-corrupted party.
+The two pairs are process roles on that host. Their separation in the
+figure does not establish independence against host compromise.
 
-\section{Hierarchical Privacy Graph Design}
-We propose a compiler in which a typed task DAG $\Gt=(V_t,E_t)$ carries
-schemas, privacy labels, cost profiles and optional validators. An
-admissible rewrite produces $\Gtnew\in\mathcal{R}(\Gt)$. The operator
-compiler would then trace selected LLM calls into $\Go=(V_o,E_o)$ and
-link their inputs to task outputs while retaining provenance
-(Fig.~\ref{fig:arch}). Our prototype instantiates this interface with a
-typed serializer and an instrumented Pythia attention layer
-(Sec.~\ref{sec:compiled}).
+\section{Authorized Layout Selection}
+A schema identifies the private field, the note that may be disclosed,
+and whether record order matters. On the typed records, the serializer
+can move the public note ahead of the private field only when the
+record is order-insensitive. For each allowed binding, it checks that
+the two layouts preserve the record and token inventory and that the
+public prefix is invariant to the binding within each layout. At
+execution time the trusted caller authorizes disclosure of the
+resulting prefix activations.
+
+The planner chooses between these layouts by minimizing the private
+QK products under the fixed 2PC backend. Figure~\ref{fig:arch} shows
+the evaluated route. A general compiler could connect task rewrites
+from PriGraph~\cite{prigraph-source} to operator placement from
+ShareRoute~\cite{shareroute-source}. General graph search, artifact
+caching and worker placement remain outside the implementation.
 
 \begin{figure}[t]
 \centering
 \input{figures/compiler}
-\Description{Panel a uses a checklist, a token swap and a dependency graph to show the proposed planner. Panel b uses a triangular score grid, a stack of local layers and candidate score bars to show measured prefill. The trusted client sends approved Q and K vectors, private shares and fresh correlations to one worker pair, which returns score shares. The client then finishes prefill locally, sends fresh hidden-state shares to a separate projection pair and reconstructs its returned logits.}
-\caption{(a) Proposed planning. (b) Measured selective prefill. The client
-recovers one head's QK scores and shares the final state for projection.
-The grid and bars are schematic. Adapted from a Gemini Nano Banana rendering.}
+\Description{A top row shows schema validation, causal prefix calculation, and layout selection. Below, the local client exchanges QK and projection data with two worker pairs. Both pairs run on the same host in the experiment.}
+\caption{The evaluated layout rule and selective prefill. The TCP
+loopback workers are separate processes on the client's host.}
 \label{fig:arch}
 \end{figure}
-
-\subsection{Task-Layer Rewriting and Canonicalization}
-The design retains three \srcA{} rewrite operators and their conditions:
-\begin{itemize}
-\item \emph{Separate-Template} replaces a separable mixed node with a public program generator and a local private-binding node.
-\item \emph{Lift-Public-Subgraph} replaces a recognized canonical rule with a parameterized public artifact, keyed by rule/version and instantiated locally on private values; the public model returns a \emph{program}, not a user-specific answer.
-\item \emph{Late-Private-Fusion} extracts the public prefix of a mixed computation and defers the private combination to one final local fusion node.
-\end{itemize}
-A rewrite is admitted only with (i) legal information flow, (ii) an executable regression contract for deterministic steps or an empirical quality bound and local fallback for free-form steps, and (iii) typed, versioned interfaces for shareable nodes. PriGraph uses beam search over rewrites and an inner placement/cache planner (MILP on small cases). If no safe rewrite succeeds, it executes the original graph locally.
-
-In the proposed artifact cache, an entry would contain a parameterized
-program, typed inputs and outputs, assumptions, region, version, content
-hash, and validator. Reuse requires descriptor authentication and local
-validation in an environment without egress. Cache entries are public
-artifacts. Private bindings and single-use MPC correlations stay outside
-the cache.
-
-\subsection{Operator-Level Closure and Secure Islands}
-In the general design, a model call can be traced into linear projections,
-QK/AV products, normalization, Softmax, FFN and optional routing.
-\srcB{} describes forward private-taint propagation and a backward
-consistency pass to reject unauthorized paths. A \emph{secure island} is
-a connected subgraph executed under MPC. Choosing island boundaries
-requires accounting for conversion, round trips and the lifetime of shares.
-Shares can persist within an island, and plaintext reconstruction requires
-the trusted client or an explicitly approved release point.
-
-The proposed backend distinguishes share-local operations on public
-weights from operations requiring online interaction. Its design includes
-protocol fusion, offline preprocessing and KV-cache policies. In a causal
-decoder, a private hidden state can depend on public-prefix keys and still
-requires protection.
-
-\subsection{The Cross-Layer Interface}
-Each edge records its schema, privacy label, origin, authorization, and contract. Each LLM call exposes its approved public prefix, residual private inputs, whether local evaluation is possible, and a cryptographic fallback stage. An operator's taint is calculated \emph{after} the candidate task rewrite. Consequently, $\Gtnew$ changes the amount of secure work; MPC prices can in turn affect which task rewrite is optimal. We define three boundary checks: \emph{(B1)} no public node consumes private plaintext or a secret-derived cache key; \emph{(B2)} every remote private operator lies in a legally composed MPC island, with shares preserved; \emph{(B3)} outputs are reconstructed or disclosed only at policy-approved endpoints. These conditions are necessary; they do not eliminate metadata leakage or guarantee a correct compiler implementation.
 
 \paragraph{Causal-attention dependence.}
 For a \emph{dense causal} decoder with fixed public length, positional
@@ -179,76 +136,23 @@ secrets. Sparse masks or justified declassification can change closure.
 Closure is computed after rewriting because the rewrite changes $s_i$.
 With $k$ uniformly placed private positions in $L$ tokens, the
 $k+1$ public gaps are exchangeable and sum to $L-k$. The expected prefix
-is $(L-k)/(k+1)$, giving $F_{\rm safe}=15\%$ at $L=16,k=4$.
+is $(L-k)/(k+1)$, giving an expected $F_{\rm safe}$ of $15\%$ at $L=16,k=4$.
 
-\paragraph{Compilation order and rejection.}
-The proposed compiler checks public-output dependencies, artifact metadata and
-validator preconditions. It then traces model calls after local binding
-and derives taint and feasible islands. It scores only plans within one
-adversary stage. A failed contract, unsafe disclosure, poisoned artifact,
-missing MPC cohort or invalid numerical tolerance rejects the plan.
-
-\section{Compositional Planning and Security}
-\subsection{Joint Cost Model}
-A plan $z=(\Gtnew,\pi,\kappa,S,p,\rho,m,b)$ selects a rewritten task graph, task placements $\pi$, cache actions $\kappa$, secure islands $S$, per-island MPC protocols $p$, cohorts/peer routes $\rho$, weight layout $m$, and offline budget $b$. A proposed cross-layer objective is
-\begin{equation}\label{eq:obj}
-\begin{aligned}
-\J_s(z)={}&\mathbb{E}[T_{\rm critical}^{\rm online}(z)]
-+\lambda B_{\rm WAN}^{\rm online}+\mu C_{\rm GPU}\\
-&+\eta\,T_{\rm offline}^{\rm amort.}+\xi M_{\rm peak}
-+\nu L_{\rm quality}.
-\end{aligned}
-\end{equation}
-The chosen plan lies in $\arg\min_{z\in\mathcal{F}_s}\J_s(z)$, where
-$\mathcal{F}_s$ requires legal information flow, valid rewrite contracts,
-acceptable quality, available capacity and a correct protocol under fixed
-stage $s$. All cost terms depend on $z$. Costs are estimated over the same
-request horizon and cache policy, so reductions from reuse enter through the
-resources that saved generations would consume. The cost model combines
-terms from the two original planners and remains uncalibrated.
-
-\paragraph{Search and fallback.}
-The proposed planner searches over rewrites, islands, protocols, cohorts
-and layouts, with planning overhead charged to the critical path. Small
-instances can use mixed-integer search. Larger ones can use a beam over
-rewrites and a layered operator planner. An inseparable private task
-defaults to trusted local execution. A valid cohort enables an
-MPC fallback as a proposed extension of \srcA{}.
-
-\subsection{Confidentiality Argument and Its Boundary}
-\textbf{Conditional plaintext non-egress.} Assume sound propagation over
-data and control dependencies, satisfaction of B1--B3 and confidential,
-authenticated channels. In the resulting plan, every public payload and
-cache key depends only on public or approved values. Remaining off-device
-private computations consume shares, with reconstruction restricted to
-authorized endpoints. Extending this argument to cryptographic
-confidentiality requires a secure backend and a global corruption model
-that supports sequential composition~\cite{canetti}. If worker pairs change,
-shares must be refreshed or transferred by a protocol satisfying that same
-model. The implemented two-operator pipeline reconstructs on the trusted
-client and shares afresh at the next boundary.
-
-For the evaluated QK kernel, worker views are defined conditional on the
-approved prefix, dimensions and public selectors. Each worker receives its
-own input and correlation shares. Fresh masks randomize the opened
-differences under the trusted-dealer assumption. The trusted caller
-authorizes the disclosed activations. The kernel can check prefix bounds
-before sending but depends on that authorization for any in-range prefix.
-Metadata, side channels and active deviations remain outside this
-argument. Deployment requires rejecting remote plans whose trust
-assumptions cannot be met.
-
-\section{Scope of the Source Prototypes}
-\label{sec:eval}
-The \srcA{} draft~\cite{prigraph-source} reports that its rewritten 14B
-system and a tool-augmented local 7B baseline both reached 100\% on
-400 explicit-formula tasks. With the formula withheld, it reports no
-admissible rewrite, 104/104 local fallbacks and 0/104 correct in the
-rewrite arm. The \srcB{} draft~\cite{shareroute-source} reports operator
-placement tests with MP-SPDZ on a two-layer mini-GPT of width 32 and
-plaintext graph analysis on GPT-2 125M. Its workload sweep varies the
-public fraction. Our experiments hold the 2PC backend fixed and vary
-layout and operator policy on matched requests.
+\section{Security Boundary}
+The trusted client reconstructs each result locally and shares afresh
+for the next operator. Confidentiality depends on the backend's
+composition guarantees and the corruption model covering both worker
+pairs~\cite{canetti}. In the QK kernel, a worker sees dimensions,
+the prefix boundary, approved Q/K activations and its own shares.
+Routing and request timing remain visible.
+Workers open masked differences using fresh dealer correlations.
+Projection workers also see the selected row IDs when the caller
+authorizes their release. The caller validates the prefix and row
+disclosures. The kernel itself checks prefix bounds and cannot infer
+whether the prefix is authorized. The loopback experiments establish
+functional and performance behavior. A deployment would require
+authenticated confidential channels and worker placement satisfying the
+assumed corruption model.
 
 \section{Diagnosing Causal Dependence}\label{sec:cpu}
 \paragraph{Question and implementation.}
@@ -345,8 +249,8 @@ error is below 0.01114. The client QK channel has a median of 44,320
 bytes in each arm.
 The private selector returns the full head without sending IDs. A
 visible schema may identify the candidates. Relative to rows-only,
-Joint reduces total application bytes by paired median $5.55\times$
-and time by $1.19\times$ (Table~\ref{tab:composed}). Direct local
+the median of the 96 per-prompt rows-only/Joint ratios is $5.55$
+for total payload and $1.19$ for elapsed time (Table~\ref{tab:composed}). Direct local
 projection outperforms both TCP projections in isolation.
 
 \begin{table}[t]
@@ -354,12 +258,13 @@ projection outperforms both TCP projections in isolation.
 \caption{Composed Pythia-70M forward with protected QK scores for one
 attention head and protected output projection. All-shared QK shares
 all QK inputs for that head. Values are medians on the same 96 prompts
-per policy on TCP loopback.}
+per policy on TCP loopback. Payload is in bytes. Total sums the peer, dealer, QK client
+and head payload for each request before taking the median.}
 \label{tab:composed}
 \small\renewcommand{\arraystretch}{1.12}\setlength{\tabcolsep}{5pt}
-\begin{tabular}{@{}lrrrr@{}}
+\begin{tabular}{@{}lrrrrrr@{}}
 \toprule
-Policy & QK peer (B) & Dealer (B) & Head (B) & Elapsed (ms)\\
+Policy & QK peer & Dealer & QK client & Head & Total & Time (ms)\\
 \midrule
 \input{figures/composed-rows}
 \end{tabular}
@@ -388,8 +293,9 @@ model predictions depend on the resulting serialization.
 \Description{The rewritten prompt moves the same public note before the private value. The approved prefix grows from one position to two. The causal QK grids show fewer orange private-private dot products, while blue scores with one public operand are linear on shares.}
 \caption{Public-note lift for an order-insensitive record. In this
 four-position schematic, moving the note extends the approved prefix
-and reduces the number of causal QK scores that require Beaver
-products from six to three. Teal marks the approved prefix.}
+and reduces the number of causal QK cells requiring Beaver multiplication
+from six to three. Each such cell takes $d$ scalar products for a
+$d$-dimensional head.}
 \label{fig:record-lift}
 \end{figure}
 
@@ -507,7 +413,8 @@ cost. The finite domain also permits a trusted local lookup of the
 cached choices. On 160M the gate admits 12 of 36 schema--tier combinations.
 Median paired byte savings are zero at each tier, while aggregate
 traffic falls by 30\%, 40\% and 16\%. At the longest tier only two
-schemas pass and the median warm time ratio is 1.002
+schemas pass and the median warm time ratio is 1.002,
+which shows little latency change on loopback
 (Table~\ref{tab:gate}). Two of five admitted 160M schemas at the shortest
 tier show no positive mean warm savings. These checks cover the same
 enumerated domain used for admission.
@@ -545,22 +452,24 @@ below $5\times10^{-4}$. Mean QK peer openings fall from 1.994 to
 0.909 MB in both models.
 
 Qwen3-0.6B~\cite{qwen3} uses the same literal prompts in CPU FP32
-without a chat wrapper. Its matched pairs extend the approved prefix
-from 17 to 31 tokens and reach the majority baseline after rewriting
-(Table~\ref{tab:sst2}). The reviews fall outside the enumerated gate
-domain. Overlap with training data was not checked.
+without a chat wrapper. Its approved prefix grows from 17 to 31 tokens.
+After rewriting, only 16 predictions are positive. Accuracy equals the
+majority baseline, with 3.6\% positive recall. Table~\ref{tab:sst2} reports
+recall for each class. The observed changes apply to this fixed prompt
+pair and development split. The reviews fall outside the enumerated
+gate domain. We did not check overlap with training data.
 
 \begin{table}[!ht]
 \centering
 \caption{Paired native FP32 choices on all 872 SST-2 development
-examples. Change is in percentage points with descriptive 95\%
-paired-bootstrap intervals over examples. Qwen3 was evaluated in
-plaintext.}
+examples. Recall columns show original $\to$ rewritten percentages.
+Change is the accuracy difference in percentage points with descriptive
+95\% paired-bootstrap intervals. Qwen3 was evaluated in plaintext.}
 \label{tab:sst2}
 \small\renewcommand{\arraystretch}{1.12}\setlength{\tabcolsep}{5pt}
 \begin{tabular}{@{}lrrrrr@{}}
 \toprule
-Model & Original & Rewrite & Wrong$\to$right & Right$\to$wrong & Change (pp)\\
+Model & Original & Rewrite & Neg. recall & Pos. recall & Change (pp)\\
 \midrule
 \input{figures/sst2-rows}
 \end{tabular}
@@ -573,34 +482,30 @@ embeddings~\cite{ppmi,prism,minim,agenticppml,splitdenoise}. Agent runtimes
 reuse plans, remote code and KV state~\cite{runtime-stack,apc,collab,relaycache}.
 Serving studies examine KV capacity under bursty demand and tiered
 placement under lookup deadlines~\cite{huang-bursts,huang-lookup}.
-We draw on graph planning, scheduling and information-flow
-control~\cite{compiler,egg,heft,sabelfeld,cocoon}.
+General graph planning, scheduling and information-flow control
+provide context for extending this layout rule~\cite{compiler,egg,heft,sabelfeld,cocoon}.
 
-Song et al.~\cite{promptseparation} separate public and private prompt
-tokens with KV precomputation and a modified attention mask. We use the
-model's causal mask on both authorized serializations to measure how
-layout changes protected QK communication and model predictions. In other
-domains, supervised auxiliary questions and output representations also
-affect the decisions a model returns~\cite{ips,semantic-ids}.
-
-Marill reduces MPC work through fine-tuning~\cite{marill}. Other studies
-optimize secure protocols or cache use and provide MPC
-backends~\cite{bolt,puma,secretflow,mpspdz,soal,fusefss,blb,mpcache}. Petals
-and PlanetServe study distributed inference, with optional TEE content
-protection in PlanetServe. SWARM studies distributed
-training~\cite{petals,planetserve,swarm}.
+Song et al.~\cite{promptseparation} use a modified attention mask and
+KV precomputation to separate public and private prompt tokens. We
+keep the native causal mask fixed and move an authorized input span.
+Marill changes the model through fine-tuning to reduce MPC work,
+whereas MPCache selects and evicts KV entries during decoding
+~\cite{marill,mpcache}. Our experiment varies prompt order at prefill
+on a fixed checkpoint, making it possible to attribute changes in
+communication and predictions to the tested layouts. Prior work on
+secure inference offers alternative protocol designs and execution
+backends~\cite{bolt,puma,secretflow,mpspdz,soal,fusefss,blb}.
 
 \section{Limitations, Ethics, and Conclusion}
-Protected experiments cover two checkpoints in one family, synthetic
-records, SST-2 development examples and sequential loopback runs.
-Qwen3 provides a plaintext comparison. Workers see public selectors and
-request dimensions. Full-model offload, generation,
-WAN performance and active security require separate evaluation. Cache
-reuse, cohort selection and protocol choice are parts of the proposed
-design. The measured prototype shows how authorized serialization can
-reduce protected QK work. Its paired results show that task equivalence
-and same-layout numerical agreement leave a separate question about
-model behavior after rewriting.
+The protected experiments cover two checkpoints in one family and
+sequential loopback runs. Trusted-local FP32 has lower median latency
+at each tested length. A parser also solves the synthetic field-copy task, making that
+task a diagnostic for communication and prediction changes. The
+exhaustive gate preserves decisions only over the enumerated bindings
+for a fixed checkpoint, including its original errors. The SST-2
+experiment examines layout sensitivity on inputs beyond that finite
+domain using one prompt pair. Generation, multiple protected layers
+and deployment over independent hosts remain to be evaluated.
 
 \paragraph{Code and data availability.}
 Scripts, checkpoint identifiers, per-request archives and verification
@@ -609,15 +514,15 @@ commands are available at
 
 \begin{credits}
 \subsubsection{\ackname} OpenAI Codex assisted with consolidating and
-editing the manuscript and preparing experiment code. Gemini Nano Banana
-rendered visual references for the vector schematics in
-Figs.~\ref{fig:arch} and~\ref{fig:record-lift} from the method and layout
-specifications.
+editing the manuscript, preparing experiment code and drafting TikZ
+diagrams from the protocol and equations. Earlier drafts explored
+Gemini Nano Banana visual references. The diagrams here were redrawn
+directly from the method and use no generated image assets.
 Measurements come from executable evaluations and archived records.
 \subsubsection{\discintname} The authors declare no competing interests relevant to this work.
 \end{credits}
 
-\begin{thebibliography}{40}
+\begin{thebibliography}{37}
 \bibitem{petals} Borzunov, A., et al.: Petals: Collaborative inference and fine-tuning of large models. ACL System Demonstrations (2023)
 \bibitem{planetserve} Fang, F., et al.: PlanetServe: A decentralized, scalable, and privacy-preserving overlay for democratizing large language model serving. NSDI (2026)
 \bibitem{ppmi} Bae, Y., et al.: PPMI: Privacy-preserving LLM interaction with Socratic chain-of-thought reasoning and homomorphically encrypted vector databases. arXiv:2506.17336 (2025)
@@ -648,8 +553,6 @@ Measurements come from executable evaluations and archived records.
 \bibitem{sabelfeld} Sabelfeld, A., Myers, A.C.: Language-based information-flow security. IEEE JSAC 21(1), 5--19 (2003)
 \bibitem{cocoon} Lamba, A., et al.: Cocoon: Static information flow control in Rust. PACMPL 8(OOPSLA1), Article 100 (2024)
 \bibitem{promptseparation} Song, J., Park, J., Yang, E.: Secure autoregressive inference with prompt separation via key-value caching. \href{https://openreview.net/forum?id=tFNsosNMHT}{OpenReview manuscript} (2025, revised 2026)
-\bibitem{ips} Liu, M., et al.: IPS: In-prompt process supervision for short video content moderation. ACL Industry Track, 1277--1288 (2026). \doi{10.18653/v1/2026.acl-industry.89}
-\bibitem{semantic-ids} Sun, Y., et al.: Beyond semantic IDs: Finite-beam reachability and continuous-query generation in generative recommendation. arXiv:2610.12977 (2026)
 \bibitem{marill} Rathee, D., Li, D., Stoica, I., Zhang, H., Popa, R.: MPC-minimized secure LLM inference. arXiv:2408.03561 (2024)
 \bibitem{secretflow} Ma, J., et al.: SecretFlow-SPU: A performant and user-friendly framework for privacy-preserving machine learning. USENIX ATC, 17--33 (2023)
 \bibitem{mpspdz} Keller, M.: MP-SPDZ: A versatile framework for multi-party computation. ACM CCS (2020)
@@ -657,6 +560,5 @@ Measurements come from executable evaluations and archived records.
 \bibitem{fusefss} Ma, Y., Li, Y., Schmid, S.: FuseFSS: Efficient secure LLM inference with function secret sharing. ICML (2026)
 \bibitem{blb} Xu, T., et al.: Breaking the layer barrier: Remodeling private transformer inference with hybrid CKKS and MPC. USENIX Security (2025)
 \bibitem{mpcache} Zeng, W., et al.: MPCache: MPC-friendly KV cache eviction for efficient private LLM inference. NeurIPS (2025)
-\bibitem{swarm} Ryabinin, M., et al.: SWARM parallelism: Training large models can be surprisingly communication-efficient. ICML (2023)
 \end{thebibliography}
 \end{document}

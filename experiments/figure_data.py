@@ -66,13 +66,20 @@ def plot_tables():
             values.append(f"{row['median_online_us']:.1f}")
             qk_rows.append(" & ".join((placement.title(), title, *values)) + r" \\")
     pipeline = json.loads((ROOT / "results/pythia_composed_summary.json").read_text())["summary"]
+    pipeline_totals = {}
+    with (ROOT / "results/pythia_composed_cases.csv").open(newline="") as source:
+        for row in csv.DictReader(source):
+            total = sum(int(row[key]) for key in
+                        ("qk_peer_bytes", "qk_dealer_bytes", "qk_client_bytes", "head_bytes"))
+            pipeline_totals.setdefault(row["arm"], []).append(total)
     composed_rows = []
     for label, arm in (("All-shared QK / full head", "full"), ("Selective QK only", "qk_only"),
                        ("Head rows only", "rows_only"), ("Joint", "joint"),
                        ("Joint, private pool", "private_pool")):
         row = pipeline[arm]
         values = [f"{row['median_' + key]:.0f}" for key in
-                  ("qk_peer_bytes", "qk_dealer_bytes", "head_bytes")]
+                  ("qk_peer_bytes", "qk_dealer_bytes", "qk_client_bytes", "head_bytes")]
+        values.append(f"{statistics.median(pipeline_totals[arm]):.0f}")
         values.append(f"{row['median_elapsed_ms']:.2f}")
         composed_rows.append(" & ".join((label, *values)) + r" \\")
     compiled = json.loads((ROOT / "results/cross_layer_rewrite_summary.json").read_text())["summary"]
@@ -149,16 +156,31 @@ def plot_tables():
         "original_correct": qwen3["original"]["native_correct"],
         "rewritten_correct": qwen3["rewritten"]["native_correct"],
     }))
+    class_counts = {}
+    for directory, filename in (
+        ("sst2-full-dev", "sst2_layout_cases.csv"),
+        ("sst2-qwen3", "sst2_qwen3_cases.csv"),
+    ):
+        with (ROOT / "results" / directory / filename).open(newline="") as source:
+            for row in csv.DictReader(source):
+                model = "Pythia-" + row["model"].upper() if "model" in row else "Qwen3-0.6B"
+                key = (model, row["layout"], row["label"])
+                hits, count = class_counts.get(key, (0, 0))
+                class_counts[key] = hits + (row["native_choice"] == row["label"]), count + 1
     sst2_rows = []
     for model, row in model_rows:
         delta = 100 * row["paired_accuracy_difference"]
         lower, upper = (100 * bound for bound in row["paired_bootstrap_95_interval"])
+        recall = []
+        for label in ("0", "1"):
+            values = [100 * hits / count for hits, count in
+                      (class_counts[(model, layout, label)] for layout in ("original", "rewritten"))]
+            recall.append(rf"${values[0]:.1f}\to {values[1]:.1f}$")
         sst2_rows.append(" & ".join((
             model,
             f"{row['original_correct']}/{sample_size}",
             f"{row['rewritten_correct']}/{sample_size}",
-            str(row["incorrect_to_correct"]),
-            str(row["correct_to_incorrect"]),
+            *recall,
             rf"${delta:+.1f}\,[{lower:.1f},\,{upper:.1f}]$",
         )) + r" \\")
     return {
