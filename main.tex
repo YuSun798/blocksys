@@ -111,12 +111,20 @@ public prefix is invariant to the binding within each layout. At
 execution time the trusted caller authorizes disclosure of the
 resulting prefix activations.
 
-The planner chooses between these layouts by minimizing the private
-QK products under the fixed 2PC backend. Figure~\ref{fig:arch} shows
-the evaluated route. A general compiler could connect task rewrites
-from PriGraph~\cite{prigraph-source} to operator placement from
-ShareRoute~\cite{shareroute-source}. General graph search, artifact
-caching and worker placement remain outside the implementation.
+\paragraph{From task rewrite to operator placement.}
+Figure~\ref{fig:arch}(a) links schema-level rewriting in
+PriGraph~\cite{prigraph-source} to operator-level dependency tracking
+in ShareRoute~\cite{shareroute-source}. PrefixLift uses this interface
+for two layouts. The serializer derives each candidate's eligible causal
+prefix from its tokenized layout and first private position. The planner
+uses that boundary to estimate QK cost: a public note after the private field may have hidden
+states that depend on that field. Given authorization to disclose the
+prefix activations, the boundary determines which causal QK products
+are clear, linear on shares, or require private multiplication. With
+the 2PC backend and input shape fixed, the planner selects the legal
+layout with fewer private multiplications. Panel~(b) shows the measured
+route. The cache and remote routing in panel~(a) are extensions to
+the measured prototype.
 
 \begin{figure}[t]
 \centering
@@ -145,20 +153,26 @@ $k+1$ public gaps are exchangeable and sum to $L-k$. The expected prefix
 is $(L-k)/(k+1)$, giving an expected $F_{\rm safe}$ of $15\%$ at $L=16,k=4$.
 
 \section{Security Boundary}
-The trusted client reconstructs each result locally and shares afresh
-for the next operator. Confidentiality depends on the backend's
-composition guarantees and the corruption model covering both worker
-pairs~\cite{canetti}. In the QK kernel, a worker sees dimensions,
-the prefix boundary, approved Q/K activations and its own shares.
-Routing and request timing remain visible.
-Workers open masked differences using fresh dealer correlations.
-Projection workers also see the selected row IDs when the caller
-authorizes their release. The caller validates the prefix and row
-disclosures. The kernel itself checks prefix bounds and cannot infer
-whether the prefix is authorized. The loopback experiments establish
-functional and performance behavior. A deployment would require
-authenticated confidential channels and worker placement satisfying the
-assumed corruption model.
+The prototype separates three conditions for authorized execution:
+\begin{enumerate}
+\item \textbf{Plaintext inputs.} The trusted caller authorizes Q/K
+activations before the first private-dependent position. The kernel
+checks the supplied prefix bounds and relies on the caller for authorization.
+\item \textbf{Private products.} A public--private product is linear
+on the private operand's shares. Private--private products use fresh
+dealer-supplied Beaver correlations. Workers exchange masked
+differences and retain output shares.
+\item \textbf{Release.} The trusted client reconstructs scores and
+logits locally and creates fresh shares for the next operator.
+Projection workers receive candidate row IDs only when the caller
+authorizes them.
+\end{enumerate}
+
+Workers can observe dimensions, the prefix boundary, routing and timing.
+The confidentiality argument assumes the trusted dealer and the stated
+semi-honest corruption model across both worker pairs, with authenticated
+confidential channels in a deployment~\cite{canetti}. The loopback
+experiments measure functionality and costs on one host.
 
 \section{Diagnosing Causal Dependence}\label{sec:cpu}
 \paragraph{Question and implementation.}
