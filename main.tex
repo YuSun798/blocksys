@@ -34,16 +34,11 @@ Haolan~Zheng\inst{6}}
 \authorrunning{Y. Sun et al.}
 \institute{University of Pennsylvania, United States\\
 \email{yu.sun@alumni.upenn.edu} \and
-University of California, Davis, United States\\
-\email{shawnzxiang@gmail.com} \and
-Johns Hopkins University, United States\\
-\email{zykk0330@gmail.com} \and
-California State University, Long Beach, United States\\
-\email{simon.zhang01@student.csulb.edu} \and
-Independent Researcher, United States\\
-\email{j45856021@gmail.com} \and
-University of Florida, United States\\
-\email{haolan.zheng@outlook.com}}
+University of California, Davis, United States \and
+Johns Hopkins University, United States \and
+California State University, Long Beach, United States \and
+Independent Researcher, United States \and
+University of Florida, United States}
 \begin{document}
 \maketitle
 \begin{abstract}
@@ -71,8 +66,8 @@ why model predictions need separate checks after a task rewrite.
 \section{Introduction}
 P2P serving pools heterogeneous compute~\cite{petals,planetserve}.
 Peers in plaintext deployments can see prompts or activations they process.
-Privacy-aware routing and plan caching address placement and
-reuse~\cite{ppmi,prism,apc}.
+Privacy-aware routing, on-device RAG and plan caching address placement and
+reuse~\cite{ppmi,prism,apc,cheng-device-rag}.
 Cryptographic inference protects values at a communication and latency
 cost~\cite{bolt,puma}.
 
@@ -574,15 +569,19 @@ Model & Original & Rewrite & Wrong$\to$right & Right$\to$wrong & Change (pp)\\
 \section{Related Work}
 Prior work studies encrypted retrieval, cloud--edge routing, local
 sanitization, intent-based private routing and locally perturbed
-embeddings~\cite{ppmi,prism,minim,agenticppml,splitdenoise}. Related systems
-reuse task plans, remote code and decoding KV state~\cite{apc,collab,relaycache}.
+embeddings~\cite{ppmi,prism,minim,agenticppml,splitdenoise}. Agent runtimes
+reuse plans, remote code and KV state~\cite{runtime-stack,apc,collab,relaycache}.
+Serving studies examine KV capacity under bursty demand and tiered
+placement under lookup deadlines~\cite{huang-bursts,huang-lookup}.
 We draw on graph planning, scheduling and information-flow
 control~\cite{compiler,egg,heft,sabelfeld,cocoon}.
 
 Song et al.~\cite{promptseparation} separate public and private prompt
 tokens with KV precomputation and a modified attention mask. We use the
 model's causal mask on both authorized serializations to measure how
-layout changes protected QK communication and model predictions.
+layout changes protected QK communication and model predictions. In other
+domains, supervised auxiliary questions and output representations also
+affect the decisions a model returns~\cite{ips,semantic-ids}.
 
 Marill reduces MPC work through fine-tuning~\cite{marill}. Other studies
 optimize secure protocols or cache use and provide MPC
@@ -618,12 +617,13 @@ Measurements come from executable evaluations and archived records.
 \subsubsection{\discintname} The authors declare no competing interests relevant to this work.
 \end{credits}
 
-\begin{thebibliography}{34}
+\begin{thebibliography}{40}
 \bibitem{petals} Borzunov, A., et al.: Petals: Collaborative inference and fine-tuning of large models. ACL System Demonstrations (2023)
 \bibitem{planetserve} Fang, F., et al.: PlanetServe: A decentralized, scalable, and privacy-preserving overlay for democratizing large language model serving. NSDI (2026)
 \bibitem{ppmi} Bae, Y., et al.: PPMI: Privacy-preserving LLM interaction with Socratic chain-of-thought reasoning and homomorphically encrypted vector databases. arXiv:2506.17336 (2025)
 \bibitem{prism} Zhan, J., et al.: PRISM: Privacy-aware routing for adaptive cloud--edge LLM inference via semantic sketch collaboration. AAAI (2026)
 \bibitem{apc} Zhang, Q., Wornow, M., Olukotun, K.: Agentic plan caching: Test-time memory for fast and cost-efficient LLM agents. NeurIPS (2025)
+\bibitem{cheng-device-rag} Cheng, Z., Lai, L., Liu, Y., Sun, Y.: Toward sustainable on-device intelligence: A survey on energy-efficient RAG systems with small language models. Neurocomputing 710, 135448 (2027). \doi{10.1016/j.neucom.2026.135448}
 \bibitem{bolt} Pang, Q., et al.: BOLT: Privacy-preserving, accurate and efficient inference for transformers. IEEE S\&P, 4753--4771 (2024)
 \bibitem{puma} Dong, Y., et al.: PUMA: Secure inference of LLaMA-7b in five minutes. Security and Safety 4, 2025014 (2025)
 \bibitem{canetti} Canetti, R.: Security and composition of multiparty cryptographic protocols. Journal of Cryptology 13(1), 143--202 (2000)
@@ -637,14 +637,19 @@ Measurements come from executable evaluations and archived records.
 \bibitem{minim} Yu, H., et al.: MINIM: Privacy-aware minimal view for agents via trusted local sanitization. ICML, PMLR 306 (2026)
 \bibitem{agenticppml} Zhang, M., Liu, Z., Huang, J., Liu, X.: Agentic privacy-preserving machine learning. arXiv:2508.02836 (2025)
 \bibitem{splitdenoise} Mai, P., et al.: Split-and-denoise: Protect large language model inference with local differential privacy. ICML (2024)
+\bibitem{runtime-stack} Sun, Y., et al.: Diagnostics and infrastructure for foundation model-based multi-agent systems: A review of the runtime stack. \href{https://preprint.hep.com.cn/10.3868/HEPPreprint20261010.19328.V1}{HEP Preprint} (2026)
 \bibitem{collab} Zhang, M., et al.: Collaborative LLM numerical reasoning with local data protection. AAAI 40(41), 34772--34780 (2026)
 \bibitem{relaycache} Geng, Y., Gao, Y., Wu, W., Liu, G., Liu, J.: RelayCaching: Accelerating LLM collaboration via decoding KV cache reuse. ICML, pp. 34524--34543 (2026)
+\bibitem{huang-bursts} Huang, W., Liu, J.: Bursts that outlast themselves: Persistent degradation in prefix-cached agent serving. arXiv:2611.13412 (2026)
+\bibitem{huang-lookup} Huang, W., Liu, J.: Placing LLM lookup tables by per-layer prefetch deadlines. arXiv:2611.13413 (2026)
 \bibitem{compiler} Kim, S., et al.: An LLM compiler for parallel function calling. ICML, pp. 24370--24391 (2024)
 \bibitem{egg} Willsey, M., et al.: egg: Fast and extensible equality saturation. PACMPL 5(POPL), 1--29 (2021)
 \bibitem{heft} Topcuoglu, H., Hariri, S., Wu, M.Y.: Performance-effective and low-complexity task scheduling for heterogeneous computing. IEEE TPDS 13(3), 260--274 (2002)
 \bibitem{sabelfeld} Sabelfeld, A., Myers, A.C.: Language-based information-flow security. IEEE JSAC 21(1), 5--19 (2003)
 \bibitem{cocoon} Lamba, A., et al.: Cocoon: Static information flow control in Rust. PACMPL 8(OOPSLA1), Article 100 (2024)
 \bibitem{promptseparation} Song, J., Park, J., Yang, E.: Secure autoregressive inference with prompt separation via key-value caching. \href{https://openreview.net/forum?id=tFNsosNMHT}{OpenReview manuscript} (2025, revised 2026)
+\bibitem{ips} Liu, M., et al.: IPS: In-prompt process supervision for short video content moderation. ACL Industry Track, 1277--1288 (2026). \doi{10.18653/v1/2026.acl-industry.89}
+\bibitem{semantic-ids} Sun, Y., et al.: Beyond semantic IDs: Finite-beam reachability and continuous-query generation in generative recommendation. arXiv:2610.12977 (2026)
 \bibitem{marill} Rathee, D., Li, D., Stoica, I., Zhang, H., Popa, R.: MPC-minimized secure LLM inference. arXiv:2408.03561 (2024)
 \bibitem{secretflow} Ma, J., et al.: SecretFlow-SPU: A performant and user-friendly framework for privacy-preserving machine learning. USENIX ATC, 17--33 (2023)
 \bibitem{mpspdz} Keller, M.: MP-SPDZ: A versatile framework for multi-party computation. ACM CCS (2020)
