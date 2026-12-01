@@ -116,9 +116,10 @@ caching and worker placement remain outside the implementation.
 \begin{figure}[t]
 \centering
 \input{figures/compiler}
-\Description{A top row shows schema validation, causal prefix calculation, and layout selection. Below, the local client exchanges QK and projection data with two worker pairs. Both pairs run on the same host in the experiment.}
-\caption{The evaluated layout rule and selective prefill. The TCP
-loopback workers are separate processes on the client's host.}
+\Description{Panel a uses a checklist, a token swap and a dependency graph to show the proposed planner. Panel b uses a triangular score grid, a stack of local layers and candidate score bars to show measured prefill. The trusted client sends approved Q and K vectors, private shares and fresh correlations to one worker pair, which returns score shares. The client then finishes prefill locally, sends fresh hidden-state shares to a separate projection pair and reconstructs its returned logits.}
+\caption{(a) Proposed planning. (b) Measured selective prefill. The client
+recovers one head's QK scores and shares the final state for projection.
+Both worker pairs ran as separate processes on the client's host. Adapted from a Gemini Nano Banana rendering.}
 \label{fig:arch}
 \end{figure}
 
@@ -514,10 +515,9 @@ commands are available at
 
 \begin{credits}
 \subsubsection{\ackname} OpenAI Codex assisted with consolidating and
-editing the manuscript, preparing experiment code and drafting TikZ
-diagrams from the protocol and equations. Earlier drafts explored
-Gemini Nano Banana visual references. The diagrams here were redrawn
-directly from the method and use no generated image assets.
+editing the manuscript and preparing experiment code. Gemini Nano Banana
+rendered visual references for the TikZ schematics in
+Figs.~\ref{fig:arch} and~\ref{fig:record-lift}.
 Measurements come from executable evaluations and archived records.
 \subsubsection{\discintname} The authors declare no competing interests relevant to this work.
 \end{credits}
