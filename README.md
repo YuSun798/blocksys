@@ -1,6 +1,6 @@
 # Cross-Layer Privacy Compilation — BlockSys 2027
 
-**Paper:** *Task Rewriting for Selective Two-Party Computation in LLM Inference*
+**Paper:** *PrefixLift: Authorized Prompt Reordering for Selective Two-Party LLM Inference*
 **Main file:** [`main.tex`](main.tex), official BlockSys 2027 `llncs.cls` v2.25, with figures in `figures/`.
 **Status:** research manuscript with causal diagnostics, an executable
 two-layout rewrite, and trusted-dealer protection for one Pythia attention
