@@ -210,7 +210,7 @@ latexmk -pdf -interaction=nonstopmode -halt-on-error main.tex
 python3 experiments/check_manuscript_evidence.py main.pdf
 ```
 
-The [BlockSys 2027 main-track CFP](https://blocksys.info/2027/the-call-for-papers-is-listed-here/) requires an English-language Springer LNCS PDF of at most 14 pages, including any appendix. Use the [conference template](https://blocksys.info/2027/blocksys2027_templates.zip) and upload the PDF through [EasyChair](https://easychair.org/conferences/?conf=blocksys2027). The review is single-blind. The manuscript lists all six authors and their affiliations, with Yu Sun marked as corresponding author and his email shown.
+The [BlockSys 2027 main-track CFP](https://blocksys.info/2027/the-call-for-papers-is-listed-here/) requires an English-language Springer LNCS PDF of at most 14 pages, including any appendix. Use the [conference template](https://blocksys.info/2027/blocksys2027_templates.zip) and upload the PDF through [EasyChair](https://easychair.org/conferences/?conf=blocksys2027). The review is single-blind. The manuscript lists all nine authors and their affiliations, with Yu Sun marked as corresponding author and his email shown.
 
 ## Overleaf synchronization
 
