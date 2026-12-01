@@ -125,8 +125,7 @@ typed serializer and an instrumented Pythia attention layer
 \input{figures/compiler}
 \Description{Panel a uses a checklist, a token swap and a dependency graph to show the proposed planner. Panel b uses a triangular score grid, a stack of local layers and candidate score bars to show measured prefill. The trusted client sends approved Q and K vectors, private shares and fresh correlations to one worker pair, which returns score shares. The client then finishes prefill locally, sends fresh hidden-state shares to a separate projection pair and reconstructs its returned logits.}
 \caption{(a) Proposed planning. (b) Measured selective prefill. The client
-recovers one head's QK scores and shares the final state for projection.
-The grid and bars are schematic. Adapted from a Gemini Nano Banana rendering.}
+recovers one head's QK scores and shares the final state for projection.}
 \label{fig:arch}
 \end{figure}
 
