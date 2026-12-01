@@ -265,7 +265,8 @@ projection outperforms both TCP projections in isolation.
 attention head and protected output projection. All-shared QK shares
 all QK inputs for that head. Values are medians on the same 96 prompts
 per policy on TCP loopback. Payload is in bytes. Total sums the peer, dealer, QK client
-and head payload for each request before taking the median.}
+and head payload for each request before taking the median. Bold marks
+the lowest displayed value per metric.}
 \label{tab:composed}
 \small\renewcommand{\arraystretch}{1.12}\setlength{\tabcolsep}{5pt}
 \begin{tabular}{@{}lrrrrrr@{}}
@@ -324,7 +325,8 @@ schema and is reported separately.
 \caption{Task layout and protected attention on 48 matched TCP requests
 per policy. Authorized output rows are fixed. Disclosed prefix length and
 application payload are means. Elapsed time is a request median.
-Total bytes include peer, client, dealer and head traffic.}
+Total bytes include peer, client, dealer and head traffic. Bold marks the
+lowest cost and highest correctness per column.}
 \label{tab:compiled}
 \small\renewcommand{\arraystretch}{1.12}\setlength{\tabcolsep}{5pt}
 \begin{tabular}{@{}lrrrrr@{}}
@@ -370,7 +372,8 @@ for protected arms.
 \caption{Public-note length sweep on TCP loopback. Op. is operator
 selection on the original layout. Joint adds the rewrite. Mean total
 payload covers QK peer, dealer, client and head channels. Local is native
-FP32 on the Joint layout and sends zero bytes.}
+FP32 on the Joint layout and sends zero bytes. Bold marks the lowest
+payload and latency and highest correctness within each row.}
 \label{tab:scale}
 \small\renewcommand{\arraystretch}{1.1}\setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}llrrrrrrr@{}}
@@ -432,7 +435,8 @@ admitted schemas with positive mean warm savings. Setup is the median
 of per-schema median checks. The warm ratio compares paired
 operator-only and gated time over all 48 requests. Break-even is the
 projected median request count over positive schemas only, relative to
-operator-only execution, using each schema's setup and warm savings.}
+operator-only execution, using each schema's setup and warm savings.
+Bold marks per-model extrema across the displayed length tiers.}
 \label{tab:gate}
 \small\renewcommand{\arraystretch}{1.08}\setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}llrrrrr@{}}
@@ -470,7 +474,8 @@ gate domain. We did not check overlap with training data.
 \caption{Paired native FP32 choices on all 872 SST-2 development
 examples. Recall columns show original $\to$ rewritten percentages.
 Change is the accuracy difference in percentage points with descriptive
-95\% paired-bootstrap intervals. Qwen3 was evaluated in plaintext.}
+95\% paired-bootstrap intervals. Bold marks the higher accuracy and
+class recall across layouts for each model. Qwen3 was evaluated in plaintext.}
 \label{tab:sst2}
 \small\renewcommand{\arraystretch}{1.12}\setlength{\tabcolsep}{5pt}
 \begin{tabular}{@{}lrrrrr@{}}

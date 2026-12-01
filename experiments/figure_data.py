@@ -13,6 +13,19 @@ ROOT = Path(__file__).resolve().parent
 FIGURES = ROOT.parent / "figures"
 
 
+def highlight_best(rows, columns, select=min):
+    """Bold the best displayed values, including ties, within each metric."""
+    for indices in columns:
+        cells = [(row, i) for row in rows for i in indices if row[i] != r"\textemdash"]
+        if not cells:
+            continue
+        values = [float(row[i].split("/")[0].replace(",", "")) for row, i in cells]
+        best = select(values)
+        for (row, i), value in zip(cells, values):
+            if value == best:
+                row[i] = rf"\textbf{{{row[i]}}}"
+
+
 def plot_tables():
     causal = {}
     with (ROOT / "results/aggregate.csv").open(newline="") as source:
@@ -81,7 +94,9 @@ def plot_tables():
                   ("qk_peer_bytes", "qk_dealer_bytes", "qk_client_bytes", "head_bytes")]
         values.append(f"{statistics.median(pipeline_totals[arm]):.0f}")
         values.append(f"{row['median_elapsed_ms']:.2f}")
-        composed_rows.append(" & ".join((label, *values)) + r" \\")
+        composed_rows.append([label, *values])
+    highlight_best(composed_rows, ((i,) for i in range(1, 7)))
+    composed_rows = [" & ".join(row) + r" \\" for row in composed_rows]
     compiled = json.loads((ROOT / "results/cross_layer_rewrite_summary.json").read_text())["summary"]
     compiled_rows = []
     for label, arm in (("Original, all shared", "full"), ("Original, selective", "operator_only"),
@@ -94,7 +109,10 @@ def plot_tables():
                   f"{row['mean_qk_peer_bytes'] / 1000:,.1f}",
                   f"{total / 1000:,.1f}", f"{row['median_elapsed_ms']:.2f}",
                   f"{row['protected_correct']}/{row['prompts']}")
-        compiled_rows.append(" & ".join((label, *values)) + r" \\")
+        compiled_rows.append([label, *values])
+    highlight_best(compiled_rows, ((i,) for i in (2, 3, 4)))
+    highlight_best(compiled_rows, ((5,),), max)
+    compiled_rows = [" & ".join(row) + r" \\" for row in compiled_rows]
     scale_rows = []
     scale_summaries = {}
     for checkpoint, suffix in (("70M", ""), ("160M", "_160m")):
@@ -109,7 +127,7 @@ def plot_tables():
             joint = panel["joint"]
             local = panel["local_rewrite"]
             first, last = joint["range_tokens"]
-            scale_rows.append(" & ".join((
+            values = [
                 checkpoint if index == 0 else "",
                 f"{first}--{last}",
                 f"{operator['mean_total_application_bytes'] / 1e6:.3f}",
@@ -119,13 +137,17 @@ def plot_tables():
                 f"{local['median_elapsed_ms']:.2f}",
                 str(operator["correct"]),
                 str(joint["correct"]),
-            )) + r" \\")
+            ]
+            highlight_best([values], ((2, 3), (4, 5, 6)))
+            highlight_best([values], ((7, 8),), max)
+            scale_rows.append(" & ".join(values) + r" \\")
     path = ROOT / "results/layout_gate_benchmark_summary.json"
     gate = json.loads(path.read_text())["summary"]
     gate_rows = []
     for model in ("70m", "160m"):
         if gate_rows:
             gate_rows.append(r"\addlinespace")
+        model_gate_rows = []
         for index, tier in enumerate(sorted(gate[model], key=int)):
             row = gate[model][tier]
             projections = [
@@ -133,7 +155,7 @@ def plot_tables():
                 if stats["projected_break_even_requests"] is not None
             ]
             first, last = scale_summaries[model][tier]["joint"]["range_tokens"]
-            gate_rows.append(" & ".join((
+            model_gate_rows.append([
                 model.upper() if index == 0 else "",
                 f"{first}--{last}",
                 f"{row['admitted_schemas']}/{len(row['schemas'])}",
@@ -141,7 +163,10 @@ def plot_tables():
                 f"{row['median_certificate_ms']:.2f}",
                 f"{row['median_paired_baseline_over_gated']:.3f}",
                 f"{statistics.median(projections):g}" if projections else r"\textemdash",
-            )) + r" \\")
+            ])
+        highlight_best(model_gate_rows, ((2,), (3,), (5,)), max)
+        highlight_best(model_gate_rows, ((4,), (6,)))
+        gate_rows.extend(" & ".join(row) + r" \\" for row in model_gate_rows)
     sst2 = check_sst2(ROOT / "results" / "sst2-full-dev", require_full_tcp=True)
     qwen3 = check_qwen3(ROOT / "results" / "sst2-qwen3")["results"]["full_dev"]
     sample_size = sst2["records"]
@@ -175,14 +200,19 @@ def plot_tables():
         for label in ("0", "1"):
             values = [100 * hits / count for hits, count in
                       (class_counts[(model, layout, label)] for layout in ("original", "rewritten"))]
-            recall.append(rf"${values[0]:.1f}\to {values[1]:.1f}$")
-        sst2_rows.append(" & ".join((
+            best = max(round(value, 1) for value in values)
+            formatted = [rf"\mathbf{{{value:.1f}}}" if round(value, 1) == best else f"{value:.1f}"
+                         for value in values]
+            recall.append(rf"${formatted[0]}\to {formatted[1]}$")
+        values = [
             model,
             f"{row['original_correct']}/{sample_size}",
             f"{row['rewritten_correct']}/{sample_size}",
             *recall,
             rf"${delta:+.1f}\,[{lower:.1f},\,{upper:.1f}]$",
-        )) + r" \\")
+        ]
+        highlight_best([values], ((1, 2),), max)
+        sst2_rows.append(" & ".join(values) + r" \\")
     return {
         "causal-sweep.dat": "\n".join(causal_rows) + "\n",
         "ablation-sweep.dat": "\n".join(ablation_rows) + "\n",
