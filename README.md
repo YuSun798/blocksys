@@ -19,8 +19,6 @@ the full SST-2 development split quantify communication and decision changes.
 - `experiments/rewrite_island_cpu.py`: earlier deterministic in-process ring emulator, retained for regression checking.
 - `EVIDENCE_AND_REVIEW_AUDIT.md`: source provenance, experimental checks and claim revisions.
 
-The original PriGraph and ShareRoute PDFs are source manuscripts supplied by the authors and are not included in this repository.
-
 ## Reproduce the new CPU diagnostic
 
 Requires Python 3.10+, PyTorch; CPU is sufficient. No GPU, MPC runtime, external model weights or private records are needed.
@@ -32,7 +30,7 @@ python experiments/causal_privacy_cpu.py --seeds 4 --trials 12 \
 
 The reported run used PyTorch `2.10.0+cpu` and 5 available AMD EPYC vCPUs (the script limits compute threads to 2). There are **720 paired executions** (4 model seeds, 12 trials, 5 secret fractions, 3 position patterns), **11,520 output-position comparisons**, no observed disagreements with conservative full-causal dependency closure, and **2,133 changed activations** misclassified by naive input-token privacy labels. The synthetic arithmetic guard ran 1,200 contract tests (800 accepted public formulas, 400 local fallback) and refused 800 wrong-version cache lookups. These counts are unit/functional checks; **not** proof of information-theoretic secrecy or measured MPC speedups.
 
-**Interpretation caveat:** the `private suffix`, `private prefix` and `interleaved` cases compare *positions* at equal private input fraction. A downstream nominally public token can depend on a prior secret via causal attention. The experiment exercises randomly initialized two-layer d=32 attention; it does not reproduce ShareRoute's MP-SPDZ arithmetic, GPT-2 weight values, or PriGraph's Qwen2.5 task metrics.
+**Interpretation caveat:** the `private suffix`, `private prefix` and `interleaved` cases compare *positions* at equal private input fraction. A downstream nominally public token can depend on a prior secret via causal attention. The experiment uses randomly initialized two-layer d=32 attention.
 
 ## Reproduce the pretrained plaintext probe
 
@@ -196,10 +194,6 @@ python3 experiments/check_manuscript_evidence.py main.pdf
 ```
 
 Correctness and payload sizes should reproduce. Latencies depend on the host and scheduler. The second command requires Poppler's `pdfinfo` and `pdftotext` and a compiled manuscript. Use `python3 experiments/figure_data.py` to refresh the vector plot data after changing the archived results. CI checks the plotted data and archived causal counts, reruns the arithmetic ablation, and enforces the conference page limit. A separate local rerun reproduced the full causal results on Apple Silicon with PyTorch 2.8.0.
-
-## Source-prototype experimental provenance
-
-The `PriGraph` observations (Qwen2.5-7B/14B; synthetic tasks, calibrated simulations and preliminary multi-peer tests) and the `ShareRoute` observations (mini-GPT d=32 real 2PC/3PC MPC on a single machine/LAN; GPT-2 125M plaintext analysis) **were originally reported in two different PDFs**. The manuscript cites these source drafts for design provenance and reports measurements from the checked-in experiments. In particular, a 95x cross-stage 2PC-to-3PC time ratio is **not** a comparable fixed-security-stage gain; a tool-augmented local PriGraph baseline matches 100% accuracy on explicit-formula tasks.
 
 ## Build
 

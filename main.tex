@@ -112,10 +112,9 @@ execution time the trusted caller authorizes disclosure of the
 resulting prefix activations.
 
 \paragraph{From task rewrite to operator placement.}
-Figure~\ref{fig:arch}(a) links schema-level rewriting in
-PriGraph~\cite{prigraph-source} to operator-level dependency tracking
-in ShareRoute~\cite{shareroute-source}. PrefixLift uses this interface
-for two layouts. The serializer derives each candidate's eligible causal
+Figure~\ref{fig:arch}(a) links schema-level prompt rewriting to
+operator-level dependency tracking. PrefixLift applies this interface
+to two layouts. The serializer derives each candidate's eligible causal
 prefix from its tokenized layout and first private position. The planner
 uses that boundary to estimate QK cost: a public note after the private field may have hidden
 states that depend on that field. Given authorization to disclose the
@@ -546,7 +545,7 @@ Measurements come from executable evaluations and archived records.
 \subsubsection{\discintname} The authors declare no competing interests relevant to this work.
 \end{credits}
 
-\begin{thebibliography}{37}
+\begin{thebibliography}{35}
 \bibitem{petals} Borzunov, A., et al.: Petals: Collaborative inference and fine-tuning of large models. ACL System Demonstrations (2023)
 \bibitem{planetserve} Fang, F., et al.: PlanetServe: A decentralized, scalable, and privacy-preserving overlay for democratizing large language model serving. NSDI (2026)
 \bibitem{ppmi} Bae, Y., et al.: PPMI: Privacy-preserving LLM interaction with Socratic chain-of-thought reasoning and homomorphically encrypted vector databases. arXiv:2506.17336 (2025)
@@ -556,8 +555,6 @@ Measurements come from executable evaluations and archived records.
 \bibitem{bolt} Pang, Q., et al.: BOLT: Privacy-preserving, accurate and efficient inference for transformers. IEEE S\&P, 4753--4771 (2024)
 \bibitem{puma} Dong, Y., et al.: PUMA: Secure inference of LLaMA-7b in five minutes. Security and Safety 4, 2025014 (2025)
 \bibitem{canetti} Canetti, R.: Security and composition of multiparty cryptographic protocols. Journal of Cryptology 13(1), 143--202 (2000)
-\bibitem{prigraph-source} PriGraph: Privacy-constrained and reuse-aware reasoning graph rewriting for decentralized LLM inference. Source manuscript (2026)
-\bibitem{shareroute-source} ShareRoute: Adaptive secret-shared inference for untrusted GPU networks. Source manuscript (2026)
 \bibitem{pythia} Biderman, S., et al.: Pythia: A suite for analyzing large language models across training and scaling. ICML, PMLR 202, 2397--2430 (2023)
 \bibitem{beaver} Beaver, D.: Efficient multiparty protocols using circuit randomization. In: Advances in Cryptology -- CRYPTO '91, pp. 420--432. Springer (1992)
 \bibitem{sst} Socher, R., et al.: Recursive deep models for semantic compositionality over a sentiment treebank. EMNLP, 1631--1642 (2013)
