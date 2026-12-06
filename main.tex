@@ -512,6 +512,9 @@ provide context for extending this layout rule~\cite{compiler,egg,heft,sabelfeld
 Song et al.~\cite{promptseparation} use a modified attention mask and
 KV precomputation to separate public and private prompt tokens. We
 keep the native causal mask fixed and move an authorized input span.
+In short-video moderation, IPS uses supervised auxiliary questions
+during fine-tuning~\cite{ips}. PrefixLift changes prompt order at
+inference time with the checkpoint and task fixed.
 Marill changes the model through fine-tuning to reduce MPC work,
 whereas MPCache selects and evicts KV entries during decoding
 ~\cite{marill,mpcache}. Our experiment varies prompt order at prefill
@@ -545,7 +548,7 @@ Measurements come from executable evaluations and archived records.
 \subsubsection{\discintname} The authors declare no competing interests relevant to this work.
 \end{credits}
 
-\begin{thebibliography}{35}
+\begin{thebibliography}{36}
 \bibitem{petals} Borzunov, A., et al.: Petals: Collaborative inference and fine-tuning of large models. ACL System Demonstrations (2023)
 \bibitem{planetserve} Fang, F., et al.: PlanetServe: A decentralized, scalable, and privacy-preserving overlay for democratizing large language model serving. NSDI (2026)
 \bibitem{ppmi} Bae, Y., et al.: PPMI: Privacy-preserving LLM interaction with Socratic chain-of-thought reasoning and homomorphically encrypted vector databases. arXiv:2506.17336 (2025)
@@ -574,6 +577,7 @@ Measurements come from executable evaluations and archived records.
 \bibitem{sabelfeld} Sabelfeld, A., Myers, A.C.: Language-based information-flow security. IEEE JSAC 21(1), 5--19 (2003)
 \bibitem{cocoon} Lamba, A., et al.: Cocoon: Static information flow control in Rust. PACMPL 8(OOPSLA1), Article 100 (2024)
 \bibitem{promptseparation} Song, J., Park, J., Yang, E.: Secure autoregressive inference with prompt separation via key-value caching. \href{https://openreview.net/forum?id=tFNsosNMHT}{OpenReview manuscript} (2025, revised 2026)
+\bibitem{ips} Liu, M., et al.: IPS: In-prompt process supervision for short video content moderation. ACL Industry Track, 1277--1288 (2026). \doi{10.18653/v1/2026.acl-industry.89}
 \bibitem{marill} Rathee, D., Li, D., Stoica, I., Zhang, H., Popa, R.: MPC-minimized secure LLM inference. arXiv:2408.03561 (2024)
 \bibitem{secretflow} Ma, J., et al.: SecretFlow-SPU: A performant and user-friendly framework for privacy-preserving machine learning. USENIX ATC, 17--33 (2023)
 \bibitem{mpspdz} Keller, M.: MP-SPDZ: A versatile framework for multi-party computation. ACM CCS (2020)
